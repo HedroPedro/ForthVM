@@ -1,13 +1,13 @@
 #include "dissasemble.h"
 
-static int simple_instruction(const char *name, int offset) {
+static int zero_op_instruction(const char *name, int offset) {
     printf("%s\n", name);
-    return offset+WORD_SIZE;
+    return offset+1;
 }
 
-static int constant_instruction(const char *name, int offset) {
-    
-    return offset+WORD_SIZE;
+static int one_op_instruction(const char *name, int offset, int16_t value) {
+    printf("%s %06d\n", name, value);
+    return offset+1;
 }
 
 void disassemble_chunk(chunk_t *chunk, const char *name) {
@@ -16,11 +16,26 @@ void disassemble_chunk(chunk_t *chunk, const char *name) {
 }
 
 int disassemble_instruction(chunk_t *chunk, int offset) {
-    printf("%04d ", offset);
-    uint16_t byte = chunk->codes[offset];
-    switch (byte) {
-
+    printf("%04d ", offset*2);
+    instruction_t whole_inst = chunk->codes[offset];
+    switch (GET_INSTRUCTION(whole_inst)) {
+        case OP_NOP:
+            return zero_op_instruction(STR(OP_NOP), offset);
+        case OP_RETURN:
+            return zero_op_instruction(STR(OP_RETURN), offset);
+        case OP_CALL:
+            return one_op_instruction(STR(OP_CALL), offset, GET_VALUE(whole_inst));
+        case OP_JFALSE:
+            return one_op_instruction(STR(OP_JFALSE), offset, GET_VALUE(whole_inst));
+        case OP_JTRUE:
+            return one_op_instruction(STR(OP_JTRUE), offset, GET_VALUE(whole_inst));
+        case OP_PUSH:
+            return one_op_instruction(STR(OP_PUSH), offset, GET_VALUE(whole_inst));
+        case OP_POP:
+            return zero_op_instruction(STR(OP_POP), offset);
+        case OP_ADD:
+            return zero_op_instruction(STR(OP_ADD), offset);
     }
-    fputs("UNKNOW OPCODE\n", stderr);
-    return offset + WORD_SIZE;
+    puts("UNKNOW OPCODE");
+    return offset + 1;
 }

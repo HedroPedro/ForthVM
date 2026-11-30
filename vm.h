@@ -4,13 +4,22 @@
 #include "chunk.h"
 #include "instructions.h"
 
+typedef  interpret_result_e (*run_vm)(vm_t *, chunk_t *chk);
+
 typedef struct {
     address_t  pc;
     chunk_t *chunk;
     word_t *data_stack_top;
-    address_t  *return_stack_top;
-    address_t   return_stack[STACK_SIZE];  // Absolute offset for return
     word_t  data_stack[STACK_SIZE];
+    union {
+        struct {
+            address_t  *return_stack_top;
+            address_t   return_stack[STACK_SIZE];
+        };
+        struct {
+            word_t a,b,c;
+        };
+    };
 } vm_t;
 
 typedef enum {
@@ -26,6 +35,7 @@ void push_data_stack(vm_t *vm, word_t value);
 word_t pop_data_stack(vm_t *vm);
 void push_return_stack(vm_t *vm, address_t offset);
 address_t pop_return_stack(vm_t *vm);
-interpret_result_e interpret(vm_t *vm, chunk_t *chunck);
+interpret_result_e interpret_stack(vm_t *vm, chunk_t *chk);
+interpret_result_e interpret_specialized(vm_t *vm, chunk_t *chk);
 
 #endif

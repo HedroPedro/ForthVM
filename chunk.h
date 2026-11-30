@@ -10,6 +10,6 @@ typedef struct {
 } chunk_t;
 
 void chunk_init(chunk_t *chunk);
-void chunk_write(chunk_t *chunk, instruction_t *byte);
+void chunk_write(chunk_t *chunk, instruction_t inst);
 void chunk_free(chunk_t *chunk);
 #endif
