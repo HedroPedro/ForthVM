@@ -2,7 +2,6 @@
 #define VM_H_
 #include "common.h"
 #include "chunk.h"
-#include "instructions.h"
 
 typedef  interpret_result_e (*run_vm)(vm_t *, chunk_t *chk);
 
@@ -23,9 +22,9 @@ typedef struct {
 } vm_t;
 
 typedef enum {
-    INTERPRET_OK,
-    INTERPRET_COMPILE_ERROR,
-    INTERPRET_RUNTIME_ERROR
+	INTERPRET_OK,
+	INTERPRET_COMPILE_ERROR,
+	INTERPRET_RUNTIME_ERROR
 } interpret_result_e;
 
 void vm_init(vm_t *vm);

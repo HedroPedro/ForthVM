@@ -212,3 +212,4 @@ interpret_result_e interpret_specialized(vm_t *vm, chunk_t *chk) {
 #undef READ_INST
 #undef CONVERT_TO_ADD
 #undef CONVERT_TO_WORD
+
