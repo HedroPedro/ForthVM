@@ -1,49 +1,48 @@
 #ifndef INSTRUCTIONS_H_
 #define INSTRUCTIONS_H_
 
-#define INSTRUCTION_MASK (0b11111)
-#define PARAM_MASK ~(INSTRUCTION_MASK)
-#define GET_INSTRUCTION(inst) ((INSTRUCTION_MASK & inst))
-#define GET_VALUE(inst) ((PARAM_MASK & inst)>>5)
-#define APPEND_VALUE(inst, val) ( (val << 5) | inst)
+#define PUSH_MASK     (0b11<<14)
+#define PARAM_MASK    (~PUSH_MASK)
+#define GET_SUFFIX(x)   (x && PUSH_MASK)
+#define GET_PARAM(x)  (x && PARAM_MASK)
 
 typedef enum {
-    OP_NOP,
-    OP_RETURN,
-    OP_CALL,
-    OP_JFALSE,
-    OP_JTRUE,
-    OP_PUSH,
-    OP_POP,
-    OP_ADD,
-    OP_SUB,
-    OP_DIV,
-    OP_MUL,
-    OP_MOD,
-    OP_SHL,
-    OP_SHR,
-    OP_AND,
-    OP_OR,
-    OP_XOR,
-    OP_NOT,
-    OP_EQ,
-    OP_NEQ,
-    OP_GE,
-    OP_GEQ,
-    OP_LE,
-    OP_LEQ,
-    OP_DUP,
-    OP_OVER,
-    OP_SWAP,
-    OP_ROT,
-    OP_RPUSH,
-    OP_RPOP,
-    OP_READ,
-    OP_WRITE,
-
-    AMOUNT_OF_OP
+    OP_STACK_PUSH = PUSH_MASK,
+    OP_STACK_NOP  = 0,
+    OP_STACK_POP,
+    OP_STACK_CALL,
+    OP_STACK_RET,
+    OP_STACK_JTRUE,
+    OP_STACK_JFALSE,
+    OP_STACK_EQ,
+    OP_STACK_NEQ,
+    OP_STACK_GET,
+    OP_STACK_LET,
+    OP_STACK_GEQ,
+    OP_STACK_LEQ,
+    OP_STACK_ADD,
+    OP_STACK_SUB,
+    OP_STACK_MUL,
+    OP_STACK_DIVMOD,
+    OP_STACK_SHR,
+    OP_STACK_SHL,
+    OP_STACK_SWAP,
+    OP_STACK_DUP,
+    OP_STACK_OVER,
+    OP_STACK_ROT,
+    OP_STACK_NOT,
+    OP_STACK_AND,
+    OP_STACK_OR,
+    OP_STACK_XOR,
+    OP_STACK_PUSH_ADDR,
+    OP_STACK_POP_ADDR,
+    OP_STACK_READ,
+    OP_STACK_WRITE,
+    AMOUNT_STACK_OP = OP_STACK_WRITE + 2
 } opcode_stack_e;
 
-//typedef enum {} opcode_specialized_e;
+typedef enum {
+    OP_SPEC_NOP,
+} opcode_specialized_e;
 
 #endif

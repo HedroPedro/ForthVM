@@ -4,8 +4,8 @@
 #include "memory.h"
 
 typedef struct {
-    int32_t count;
-    int32_t capacity;
+    int16_t count;
+    int16_t capacity;
     instruction_t *codes;
 } chunk_t;
 
