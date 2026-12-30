@@ -2,16 +2,23 @@
 #define VM_H_
 #include "common.h"
 #include "chunk.h"
-#include "dictionary.h"
+
+typedef  interpret_result_e (*run_vm)(vm_t *, chunk_t *chk);
 
 typedef struct {
-	uintptr_t  pc;
-	chunk_t *chunk;
-	word *data_stack_top;
-	uintptr_t  *return_stack_top;
-	dictionary_t dict[MAX_ENTRIES];   // 256 entries
-	uintptr_t   return_stack[STACK_SIZE];  // Absolute offset for return
-	word  data_stack[STACK_SIZE];
+    address_t  pc;
+    chunk_t *chunk;
+    word_t *data_stack_top;
+    word_t  data_stack[STACK_SIZE];
+    union {
+        struct {
+            address_t  *return_stack_top;
+            address_t   return_stack[STACK_SIZE];
+        };
+        struct {
+            word_t a,b,c;
+        };
+    };
 } vm_t;
 
 typedef enum {
@@ -20,13 +27,14 @@ typedef enum {
 	INTERPRET_RUNTIME_ERROR
 } interpret_result_e;
 
-void vm_init();
-void vm_free();
+void vm_init(vm_t *vm);
+void vm_free(vm_t *vm);
 
-void push_data_stack(word value);
-word pop_data_stack();
-void push_return_stack(uintptr_t offset);
-uintptr_t pop_return_stack();
-interpret_result_e interpret(chunk_t *chunck);
+void push_data_stack(vm_t *vm, word_t value);
+word_t pop_data_stack(vm_t *vm);
+void push_return_stack(vm_t *vm, address_t offset);
+address_t pop_return_stack(vm_t *vm);
+interpret_result_e interpret_stack(vm_t *vm, chunk_t *chk);
+interpret_result_e interpret_specialized(vm_t *vm, chunk_t *chk);
 
 #endif
