@@ -1,8 +1,8 @@
 #include "vm.h"
 
 #define READ_INST(vm) vm->chunk->codes[vm->pc++];
-#define CONVERT_TO_ADD(x) ((convert) {.word=x}).address
-#define CONVERT_TO_WORD(x) ((convert) {.address=x}).word
+#define CONVERT_TO_ADDR(x) (((convert) {.word=x}).address)
+#define CONVERT_TO_WORD(x) (((convert) {.address=x}).word)
 
 typedef union {
     word_t word;
@@ -67,128 +67,134 @@ static interpret_result_e run_stack(vm_t *vm) {
      if (a op) \
         vm->pc = ad; \
     } while(false)
+
     word_t a, b, c;
     address_t ad;
-    
-    uint16_t instruction;
+    vm->state = VM_OK;
     for (;;) {
-        instruction = READ_INST(vm);
-        switch (GET_INSTRUCTION(instruction)) {
-            case OP_NOP:
+        uint16_t instruction = READ_INST(vm);
+        uint16_t suffix = GET_SUFFIX(instruction);
+        if (suffix == PUSH_MASK) {
+            push_data_stack(vm, GET_PARAM(instruction));
+            continue;
+        }
+
+        if (suffix != 0) return INTERPRET_RUNTIME_ERROR;
+
+        switch (GET_PARAM(instruction)) {
+            case OP_STACK_NOP: break;
+            case OP_STACK_POP: 
+                pop_data_stack(vm);
                 break;
-            case OP_RETURN:
-                vm->pc = pop_return_stack(vm);
-                break;
-            case OP_CALL:
+            case OP_STACK_CALL:
                 ad = pop_return_stack(vm);
                 push_return_stack(vm, vm->pc);
                 vm->pc = ad;
                 break;
-            case OP_JFALSE:
-                COMP_OP(a, == 0);
+            case OP_STACK_RET:
+                vm->pc = pop_return_stack(vm);
                 break;
-            case OP_JTRUE:
+            case OP_STACK_JTRUE:
                 COMP_OP(a, != 0);
                 break;
-            case OP_PUSH:
-                push_data_stack(vm, CONVERT_TO_WORD(GET_VALUE(instruction)));
+            case OP_STACK_JFALSE:
+                COMP_OP(a, == 0);
                 break;
-            case OP_POP:
-                pop_data_stack(vm);
-                break;
-            case OP_ADD:
-                BINARY_OP(a, b, +);
-                break;
-            case OP_SUB:
-                BINARY_OP(a, b, -);
-                break;
-            case OP_DIV:
-                a = pop_data_stack(vm);
-                if (a == 0) return INTERPRET_RUNTIME_ERROR;
-                b = pop_data_stack(b);
-                push_data_stack(vm, a / b);
-                break;
-            case OP_MUL:
-                BINARY_OP(a, b, *);
-                break;
-            case OP_MOD:
-                a = pop_data_stack(vm);
-                if (a == 0) return INTERPRET_RUNTIME_ERROR;
-                push_data_stack(vm, a);
-                BINARY_OP(a, b, %);
-                break;
-            case OP_SHL:
-                BINARY_OP(a, b, >>);
-                break;
-            case OP_SHR:
-                BINARY_OP(a, b, <<);
-                break;
-            case OP_AND:
-                BINARY_OP(a, b, &);
-                break;
-            case OP_OR:
-                BINARY_OP(a, b, |);
-                break;
-            case OP_XOR:
-                BINARY_OP(a, b, ^);
-                break;
-            case OP_NOT:
-                SINGLE_OP(a, !);
-                break;
-            case OP_EQ:
+            case OP_STACK_EQ:
                 BINARY_OP(a, b, ==);
                 break;
-            case OP_NEQ:
+            case OP_STACK_NEQ:
                 BINARY_OP(a, b, !=);
                 break;
-            case OP_GE:
+            case OP_STACK_GET:
                 BINARY_OP(a, b, >);
                 break;
-            case OP_GEQ:
-                BINARY_OP(a, b, >=);
-                break;
-            case OP_LE:
+            case OP_STACK_LET:
                 BINARY_OP(a, b, <);
                 break;
-            case OP_LEQ:
+            case OP_STACK_GEQ:
+                BINARY_OP(a, b, >=);
+                break;
+            case OP_STACK_LEQ:
                 BINARY_OP(a, b, <=);
                 break;
-            case OP_DUP:
-                push_data_stack(vm, peek(vm));
+            case OP_STACK_ADD:
+                BINARY_OP(a, b, +);
                 break;
-            case OP_OVER:
+            case OP_STACK_SUB:
+                BINARY_OP(a, b, -);
+                break;
+            case OP_STACK_MUL:
+                BINARY_OP(a, b, *);
+                break;
+            case OP_STACK_DIVMOD:
+                a = pop_data_stack(vm);
+                b = pop_data_stack(vm);
+                if (b == 0) return INTERPRET_RUNTIME_ERROR;
+                push_data_stack(vm, a / b);
+                push_data_stack(vm, a % b);
+            case OP_STACK_SHR:
+                BINARY_OP(a, b, >>);
+                break;
+            case OP_STACK_SHL:
+                BINARY_OP(a, b, <<);
+                break;
+            case OP_STACK_SWAP:
+                b = pop_data_stack(vm);
+                a = pop_data_stack(vm);
+                push_data_stack(vm, b);
+                push_data_stack(vm, a);
+                break;
+            case OP_STACK_DUP:
+                a = pop_data_stack(vm);
+                push_data_stack(vm, a);
+                push_data_stack(vm, a);
+                break;
+            case OP_STACK_OVER:
                 a = pop_data_stack(vm);
                 b = pop_data_stack(vm);
                 push_data_stack(vm, b);
                 push_data_stack(vm, a);
-                break;
-            case OP_SWAP:
-                a = pop_data_stack(vm);
-                b = pop_data_stack(vm);
                 push_data_stack(vm, b);
-                push_data_stack(vm, a);
-            case OP_ROT:
-                a = pop_data_stack(vm);
-                b = pop_data_stack(vm);
+            case OP_STACK_ROT:
                 c = pop_data_stack(vm);
+                b = pop_data_stack(vm);
+                a = pop_data_stack(vm);
                 push_data_stack(vm, b);
                 push_data_stack(vm, c);
                 push_data_stack(vm, a);
+            case OP_STACK_NOT:
+                SINGLE_OP(a, ~);
                 break;
-            case OP_RPUSH:
-                push_return_stack(vm, (convert) {.word=pop_data_stack(vm)}.address);
+            case OP_STACK_AND:
+                BINARY_OP(a, b, &);
                 break;
-            case OP_RPOP:
-                push_data_stack(vm, (convert) {.address=pop_return_stack(vm)}.word);
+            case OP_STACK_OR:
+                BINARY_OP(a, b, |);
                 break;
-            case OP_READ:
+            case OP_STACK_XOR:
+                BINARY_OP(a, b, ^);
                 break;
-            case OP_WRITE:
+            case OP_STACK_PUSH_ADDR:
+                ad = CONVERT_TO_ADDR(pop_return_stack(vm));
+                push_return_stack(vm, ad);
                 break;
-            default:
-                fprintf(stderr, "Bytecode value %04d not known\n", instruction);
-                return INTERPRET_RUNTIME_ERROR;
+            case OP_STACK_POP_ADDR:
+                a = CONVERT_TO_WORD(pop_return_stack(vm));
+                push_data_stack(vm, a);
+                break;
+            case OP_STACK_READ:
+                //TODO: implement read from memory
+                ad = pop_return_stack(vm);
+                break;
+            case OP_STACK_WRITE:
+                ad = pop_return_stack(vm);
+                a = pop_data_stack(vm);
+                break;
+            default: return INTERPRET_RUNTIME_ERROR;
         }
+
+        if (vm->state != VM_OK) return INTERPRET_RUNTIME_ERROR;
     }
     #undef BINARY_OP
     #undef SINGLE_OP

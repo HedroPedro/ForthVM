@@ -2,6 +2,21 @@
 #define VM_H_
 #include "common.h"
 #include "chunk.h"
+#include "instructions.h"
+
+typedef enum {
+	INTERPRET_OK,
+	INTERPRET_COMPILE_ERROR,
+	INTERPRET_RUNTIME_ERROR
+} interpret_result_e;
+
+typedef enum {
+    VM_OK,
+    VM_STACK_UNDERFLOW,
+    VM_STACK_OVERFLOW,
+    VM_STACK_ADDR_UNDERFLOW,
+    VM_STACK_ADDR_OVERFLOW
+} vm_state_e;
 
 typedef  interpret_result_e (*run_vm)(vm_t *, chunk_t *chk);
 
@@ -19,13 +34,8 @@ typedef struct {
             word_t a,b,c;
         };
     };
+    uint8_t state;
 } vm_t;
-
-typedef enum {
-	INTERPRET_OK,
-	INTERPRET_COMPILE_ERROR,
-	INTERPRET_RUNTIME_ERROR
-} interpret_result_e;
 
 void vm_init(vm_t *vm);
 void vm_free(vm_t *vm);
