@@ -7,9 +7,9 @@ void chunk_init(chunk_t *chunk) {
 }
 
 void chunk_write(chunk_t *chunk, instruction_t inst) {
-    int32_t old_size = chunk->capacity;
+    int16_t old_size = chunk->capacity;
     if (chunk->count == old_size) {
-        int32_t new_size = GROW_CAPACITY(old_size);
+        int16_t new_size = GROW_CAPACITY(old_size);
         chunk->codes = GROW_ARRAY(instruction_t, new_size, old_size, chunk->codes);
         chunk->capacity = new_size;
     }
